@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-07-14T12:00:00Z",
+  "title": "Design System: Float — Petty Cash Ledger",
+  "extensions": {
+    "colorMeta": {
+      "banker-felt": { "role": "primary", "displayName": "Banker's Felt", "canonical": "oklch(29% 0.045 165)", "tonalRamp": ["#0A1B15", "#0F2820", "#16352A", "#1D4436", "#2E5A48", "#4A7D68", "#7BA893", "#C2D8CD"] },
+      "banknote-paper": { "role": "primary", "displayName": "Banknote Paper", "canonical": "oklch(96% 0.012 105)", "tonalRamp": ["#3B392D", "#5C5945", "#8A8668", "#B5B194", "#D4D1B9", "#E9E7DA", "#F4F3EA", "#FBFAF5"] },
+      "ledger-ink": { "role": "neutral", "displayName": "Ledger Ink", "canonical": "oklch(24% 0.025 165)", "tonalRamp": ["#101A15", "#1C2B24", "#2E4237", "#4A5C52", "#6B7D72", "#93A399", "#BCC7C0", "#E2E8E4"] },
+      "ledger-red": { "role": "secondary", "displayName": "Ledger Red", "canonical": "oklch(48% 0.13 30)", "tonalRamp": ["#3D140C", "#652319", "#8C3222", "#B3402E", "#C96A57", "#DC9484", "#EBBEB3", "#F6E4DF"] },
+      "settled-green": { "role": "secondary", "displayName": "Settled Green", "canonical": "oklch(45% 0.08 160)", "tonalRamp": ["#0E241A", "#1C4030", "#2E6B4F", "#3F8A66", "#63A683", "#8FC2A5", "#BBDBC9", "#DFEBE2"] },
+      "brass-focus": { "role": "tertiary", "displayName": "Brass Focus", "canonical": "oklch(81% 0.11 90)", "tonalRamp": ["#4A3A0E", "#79601C", "#A5852F", "#CBA843", "#E8C15A", "#EFD182", "#F5E1AB", "#FAF0D5"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The hero owed-to-team amount only; colored by the Red Ink Rule." },
+      "headline": { "displayName": "Headline", "purpose": "Card titles: batch names, staff names, app name." },
+      "body": { "displayName": "Body", "purpose": "All working text, forms, table cells." },
+      "label": { "displayName": "Label", "purpose": "Uppercase tracked data labels, table headers, status chips." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "hover-nudge", "value": "filter 150ms ease-out", "purpose": "Button hover brightness; the only hover motion." },
+      { "name": "card-rise", "value": "rise 400ms ease both (translateY 8px + fade)", "purpose": "Card entrance on first render; disabled under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "phone", "value": "480px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Paper-on-felt action opener, e.g. + New batch.",
+      "html": "<button class=\"ds-btn-primary\">+ New batch</button>",
+      "css": ".ds-btn-primary { background: #F4F3EA; color: #1C2B24; font-family: 'Spline Sans Mono', ui-monospace, monospace; font-size: 12.5px; font-weight: 600; padding: 9px 16px; border: none; border-radius: 7px; cursor: pointer; transition: filter 150ms; } .ds-btn-primary:hover { filter: brightness(1.08); } .ds-btn-primary:focus-visible { outline: 2px solid #E8C15A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Submit Button",
+      "kind": "button",
+      "refersTo": "button-submit",
+      "description": "Ink-filled record-changing commitment, e.g. Mark submitted / Add.",
+      "html": "<button class=\"ds-btn-submit\">Mark submitted</button>",
+      "css": ".ds-btn-submit { background: #1C2B24; color: #F4F3EA; font-family: 'Spline Sans Mono', ui-monospace, monospace; font-size: 12.5px; font-weight: 500; padding: 8px 14px; border: none; border-radius: 7px; cursor: pointer; transition: filter 150ms; } .ds-btn-submit:hover { filter: brightness(1.08); } .ds-btn-submit:focus-visible { outline: 2px solid #E8C15A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Reimburse Button",
+      "kind": "button",
+      "refersTo": "button-reimburse",
+      "description": "Green money-settling action, e.g. Mark reimbursed / Save payment.",
+      "html": "<button class=\"ds-btn-reimb\">Record payment</button>",
+      "css": ".ds-btn-reimb { background: #2E6B4F; color: #F4F3EA; font-family: 'Spline Sans Mono', ui-monospace, monospace; font-size: 12.5px; font-weight: 500; padding: 8px 14px; border: none; border-radius: 7px; cursor: pointer; transition: filter 150ms; } .ds-btn-reimb:hover { filter: brightness(1.08); } .ds-btn-reimb:focus-visible { outline: 2px solid #E8C15A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "chip-owed",
+      "description": "Batch status / ledger-entry type; wash background with matching ink.",
+      "html": "<span class=\"ds-chip ds-chip-owed\">submitted</span> <span class=\"ds-chip ds-chip-settled\">reimbursed</span> <span class=\"ds-chip ds-chip-draft\">draft</span>",
+      "css": ".ds-chip { display: inline-block; font-family: 'Spline Sans Mono', ui-monospace, monospace; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; padding: 4px 10px; border-radius: 99px; } .ds-chip-owed { background: #F6E4DF; color: #B3402E; } .ds-chip-settled { background: #DFEBE2; color: #2E6B4F; } .ds-chip-draft { background: #E9E7DA; color: #4A5C52; }"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "White mono field with hairline border; numeric variants right-align.",
+      "html": "<input class=\"ds-input\" placeholder=\"Team member\"> <input class=\"ds-input ds-input-amt\" type=\"number\" step=\"0.01\" placeholder=\"0.00\">",
+      "css": ".ds-input { font-family: 'Spline Sans Mono', ui-monospace, monospace; font-size: 13px; padding: 8px 10px; border: 1px solid #D5D2C2; border-radius: 7px; background: #fff; color: #1C2B24; } .ds-input:focus-visible { outline: 2px solid #E8C15A; outline-offset: 2px; } .ds-input-amt { width: 110px; text-align: right; }"
+    },
+    {
+      "name": "Tab Navigation",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "Two serif tabs on felt; active gets paper text and a paper underline.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-active\">Batches</button><button class=\"ds-tab\">Team</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 20px; background: #16352A; padding: 12px; } .ds-tab { background: none; border: none; cursor: pointer; color: #8AA396; font-family: 'Young Serif', Georgia, serif; font-size: 17px; padding: 2px 1px; border-bottom: 2px solid transparent; } .ds-tab-active { color: #F4F3EA; border-bottom-color: #F4F3EA; } .ds-tab:focus-visible { outline: 2px solid #E8C15A; outline-offset: 2px; }"
+    },
+    {
+      "name": "The Float Note",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Signature hero card: engraved double rule, display-serif amount under the Red Ink Rule.",
+      "html": "<div class=\"ds-note\"><div class=\"ds-note-inner\"><div class=\"ds-note-eyebrow\">Owed to store team</div><div class=\"ds-note-amount\">$198.45</div></div></div>",
+      "css": ".ds-note { background: #F4F3EA; border-radius: 10px; padding: 8px; max-width: 360px; } .ds-note-inner { border: 1.5px solid #1C2B24; outline: 1px solid #1C2B24; outline-offset: 3px; border-radius: 6px; padding: 22px; margin: 4px; text-align: center; } .ds-note-eyebrow { font-family: 'Spline Sans Mono', ui-monospace, monospace; font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: #4A5C52; } .ds-note-amount { font-family: 'Young Serif', Georgia, serif; font-size: 52px; color: #B3402E; line-height: 1.15; font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Banker's Ledger",
+    "overview": "Float treats a store's petty cash with the visual seriousness of a well-kept paper ledger. Light banknote-paper cards sit on a deep banker's-felt green; every figure is set in tabular mono and aligns to the penny; red ink means money owed, green ink means money settled, and no color is ever spent on decoration. The single expressive gesture is the serif — Young Serif appears only at the emotional anchors while Spline Sans Mono does all the working text.",
+    "keyCharacteristics": [
+      "Bookkeeping semantics as the color system: red = owed, green = settled, ink = record.",
+      "Tabular mono figures everywhere money appears; two decimals, right-aligned.",
+      "Paper cards on dark felt, separated by contrast alone (flat — no shadows).",
+      "One signature texture: the perforated receipt edge on the bottom of every card.",
+      "Quiet, exact controls; the ledger does the talking."
+    ],
+    "rules": [
+      { "name": "The Red Ink Rule", "body": "Red and green are bookkeeping states, never decoration. If an element is red, money is owed; if it is green, money is settled. No third meaning is permitted.", "section": "colors" },
+      { "name": "The One Gradient Rule", "body": "The felt's radial glow is the only gradient in the product. Buttons, chips, text, and charts are always flat fills.", "section": "colors" },
+      { "name": "The Tabular Rule", "body": "Every monetary figure is tabular mono, shows two decimals, and right-aligns in tables. Money never proportionally kerns.", "section": "typography" },
+      { "name": "The One Serif Rule", "body": "Young Serif never appears in buttons, form inputs, or data — only the hero amount, card titles, and the two primary-navigation tab labels (Batches/Team).", "section": "typography" },
+      { "name": "The Flat Ledger Rule", "body": "Surfaces are flat. Separation comes from color contrast alone; no shadows on cards, buttons, or hover. Depth cues are material: the double rule, the perforation, hairline rules.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do obey the Red Ink Rule: red (#B3402E) only for money owed, green (#2E6B4F) only for money settled.",
+      "Do set every figure tabular, two decimals, right-aligned in tables (the Tabular Rule).",
+      "Do use native form controls (date, month, datalist, file capture) — familiarity is a feature.",
+      "Do keep every automated result (OCR, prefills) behind a human review step before it becomes a record.",
+      "Do keep touch targets comfortable for one-handed phone use, and keep visible Brass Focus rings for keyboards."
+    ],
+    "donts": [
+      "Don't ship anything that reads as \"corporate ERP/spreadsheet\" — dense gray grids, toolbar chrome.",
+      "Don't ship the \"generic SaaS dashboard\": stat-card heroes, purple gradients, template sidebars.",
+      "Don't go \"playful/cartoonish\": no mascots, no emoji in UI, no toy-like over-rounding — cards top out at 10px radius.",
+      "Don't add shadows anywhere; the Flat Ledger Rule has no exceptions.",
+      "Don't put Young Serif in buttons, form inputs, or data — nav tabs and card titles are the only exceptions (the One Serif Rule).",
+      "Don't use browser dialogs (alert/confirm/prompt) for flows — inline forms and two-tap confirms only.",
+      "Don't use side-stripe borders, gradient text, or glassmorphism — banned outright."
+    ]
+  }
+}

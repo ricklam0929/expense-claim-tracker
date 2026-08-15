@@ -1146,6 +1146,7 @@ function batchCardHTML(b){
         <input name="member" list="staffNames" placeholder="Team member" style="flex:1;min-width:80px" onblur="warnSimilarName(this)" aria-label="Team member">
         <input name="memo" placeholder="What for" style="flex:1;min-width:80px" aria-label="What for">
         <input name="amount" type="number" step="0.01" min="0.01" placeholder="0.00" style="width:70px" aria-label="Amount">
+        <input name="date" type="date" value="${today()}" style="width:130px" aria-label="Date">
         <button class="rm" onclick="quickAddItem('${b.id}')" style="color:var(--link-ink);font-size:12px" title="Add" aria-label="Add">Add</button>
       </div>` : ''}
       <div class="items-actions">
@@ -1184,9 +1185,10 @@ function quickAddItem(batchId){
   const member = form.querySelector('[name=member]').value.trim();
   const memo = form.querySelector('[name=memo]').value.trim();
   const amount = parseFloat(form.querySelector('[name=amount]').value);
+  const date = form.querySelector('[name=date]').value || today();
   if (!member || !(amount > 0)) return fieldError(form, 'Need a team member name and an amount above zero.');
   const b = state.batches.find(b => b.id === batchId);
-  b.lines.push({ id: uid(), member, memo, amount: round2(amount), date: today() });
+  b.lines.push({ id: uid(), member, memo, amount: round2(amount), date });
   view.addingItem.delete(batchId); view.expanded.add(batchId);
   save(); render();
 }

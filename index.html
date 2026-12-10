@@ -163,7 +163,12 @@
 
   /* ---------- submission history ---------- */
   .month-group{margin-bottom:28px}
-  .month-label{font-size:13px;font-weight:700;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:12px}
+  .month-label{font-size:13px;font-weight:700;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.04em}
+  .month-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+  .month-total{text-align:right}
+  .month-total-amt{font-family:var(--font-serif);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .month-total-sub{font-size:11.5px;color:var(--ink-muted);margin-top:2px;font-variant-numeric:tabular-nums}
+  .batch-edit-link{background:none;border:none;color:var(--link-ink);font-size:12.5px;font-weight:600;padding:8px 0;margin:-8px 0 -8px 8px}
   .month-empty{padding:24px;border:1px dashed var(--input-border);border-radius:var(--radius-card);color:var(--ink-faint);font-size:14px;text-align:center}
   .batch-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media (max-width:640px){.batch-grid{grid-template-columns:1fr}}
@@ -1069,11 +1074,28 @@ function monthGroupsHTML(batches, opts){
     const bs = batches.filter(b => b.month === key).sort((a,b) => a.num - b.num);
     return `
     <div class="month-group">
-      <div class="month-label">${monthKeyToLabel(key)}</div>
+      <div class="month-head">
+        <div class="month-label">${monthKeyToLabel(key)}</div>
+        ${monthTotalHTML(key)}
+      </div>
       ${bs.length ? `<div class="batch-grid">${bs.map(batchCardHTML).join('')}</div>` :
         `<div class="month-empty">No batches submitted yet this month.</div>`}
     </div>`;
   }).join('');
+}
+
+// Month total = every batch filed under that month (Batch 1 + Batch 2), active and
+// archived alike, so the figure doesn't change when one batch moves to the archive.
+function monthTotalHTML(key){
+  const bs = state.batches.filter(b => b.month === key).sort((a,b) => a.num - b.num);
+  if (!bs.length) return '';
+  const claimed = round2(bs.reduce((s,b) => s + total(b), 0));
+  const reimb = round2(bs.filter(b => b.reimbursedOn).reduce((s,b) => s + (b.reimbursedAmount || 0), 0));
+  const parts = bs.map(b => `B${b.num} ${fmt(total(b))}`).join(' + ');
+  return `<div class="month-total">
+    <div class="month-total-amt">Month total ${fmt(claimed)}</div>
+    <div class="month-total-sub">${parts}${reimb ? ` &middot; ${fmt(reimb)} reimbursed` : ''}</div>
+  </div>`;
 }
 
 // checker: batch expenses grouped by team member with a per-person subtotal —
@@ -1137,7 +1159,7 @@ function batchCardHTML(b){
     </div>
     ${st !== 'reimbursed' && progressPct >= 100 ? `<div class="batch-status-note">Finance hasn’t reimbursed the store for this batch yet — your team is already fully paid.</div>` : ''}
     ${st === 'reimbursed' && progressPct < 100 ? `<div class="batch-status-note">Reimbursed by Finance — payout to your team is still in progress.</div>` : ''}
-    ${b.reimbursedOn ? `<div class="batch-reimbursed-line">&check; Reimbursed ${fmtDate(b.reimbursedOn)} &middot; ${fmt(b.reimbursedAmount)}</div>` : ''}
+    ${b.reimbursedOn ? `<div class="batch-reimbursed-line">&check; Reimbursed ${fmtDate(b.reimbursedOn)} &middot; ${fmt(b.reimbursedAmount)}${isReimbursing ? '' : `<button class="batch-edit-link" onclick="startReimburse('${b.id}')" aria-label="Edit reimbursement date for ${label(b)}">Edit</button>`}</div>` : ''}
     ${itemsCount ? `<button class="batch-link-btn" onclick="toggleExpand('${b.id}')">${isExpanded ? 'Hide breakdown' : `View breakdown &middot; ${itemsCount} item${itemsCount === 1 ? '' : 's'}`}</button>
     <button class="batch-link-btn" style="margin-left:16px" onclick="downloadClaimForm('${b.id}', this)">Download claim form</button>` : ''}
     ${isExpanded ? `<div class="items-box">
@@ -1157,11 +1179,11 @@ function batchCardHTML(b){
     </div>` : ''}
     ${isReimbursing ? `<div class="reimburse-inline" id="reimb-${b.id}">
       <div class="row">
-        <input type="date" name="date" value="${today()}">
-        <input type="number" name="amount" step="0.01" min="0" value="${t.toFixed(2)}">
+        <input type="date" name="date" value="${b.reimbursedOn || today()}" aria-label="Date reimbursed">
+        <input type="number" name="amount" step="0.01" min="0" value="${(b.reimbursedOn ? (b.reimbursedAmount || 0) : t).toFixed(2)}" aria-label="Amount reimbursed">
       </div>
       <div class="row">
-        <button class="btn-confirm" onclick="confirmReimburse('${b.id}')">Confirm</button>
+        <button class="btn-confirm" onclick="confirmReimburse('${b.id}')">${b.reimbursedOn ? 'Save' : 'Confirm'}</button>
         <button class="btn-cancel" onclick="cancelReimburse('${b.id}')">Cancel</button>
       </div>
     </div>` : (st !== 'reimbursed' ? `<button class="btn-mark-reimb" onclick="startReimburse('${b.id}')">Mark Reimbursed</button>` : '')}

@@ -216,6 +216,7 @@
   .btn-confirm{flex:1;background:var(--brand);color:white;border:none;padding:9px;border-radius:8px;font-size:13px;font-weight:600}
   .btn-confirm:disabled{opacity:.45;cursor:not-allowed}
   .btn-cancel{background:none;border:1px solid var(--input-border);padding:9px 14px;border-radius:8px;font-size:13px}
+  .btn-unreimb{background:none;border:none;color:var(--amber-pill-text);font-size:12.5px;font-weight:600;padding:10px 0 2px;text-align:left}
   .btn-mark-reimb{width:100%;background:var(--amber-pill-bg);color:var(--amber-pill-text);border:none;padding:10px;border-radius:8px;font-size:13.5px;font-weight:700}
   .batch-card-foot{display:flex;justify-content:flex-end;margin-top:8px}
   .btn-delete-ghost{background:none;border:none;color:var(--ink-faint);font-size:12px;padding:15px 8px}
@@ -1186,6 +1187,7 @@ function batchCardHTML(b){
         <button class="btn-confirm" onclick="confirmReimburse('${b.id}')">${b.reimbursedOn ? 'Save' : 'Confirm'}</button>
         <button class="btn-cancel" onclick="cancelReimburse('${b.id}')">Cancel</button>
       </div>
+      ${b.reimbursedOn ? `<button class="btn-unreimb" onclick="unmarkReimbursed('${b.id}')">Move back to Awaiting reimbursement</button>` : ''}
     </div>` : (st !== 'reimbursed' ? `<button class="btn-mark-reimb" onclick="startReimburse('${b.id}')">Mark Reimbursed</button>` : '')}
     <div class="batch-card-foot">
       <button class="btn-delete-ghost" onclick="delBatch('${b.id}', this)">Delete</button>
@@ -1308,6 +1310,20 @@ function confirmReimburse(id){
   b.reimbursedOn = d; b.reimbursedAmount = round2(a);
   view.reimbursing.delete(id);
   save(); render();
+}
+// Reverts a batch to "Awaiting reimbursement": clears the date and amount, which also
+// takes that amount back out of Cash on Hand. Undo toast restores both values.
+function unmarkReimbursed(id){
+  const b = state.batches.find(b => b.id === id);
+  if (!b || !b.reimbursedOn) return;
+  const prev = { on: b.reimbursedOn, amt: b.reimbursedAmount };
+  delete b.reimbursedOn; delete b.reimbursedAmount;
+  view.reimbursing.delete(id);
+  save(); render();
+  showUndoToast(`${monthKeyToLabel(b.month)} ${label(b)} moved back to Awaiting reimbursement`, () => {
+    b.reimbursedOn = prev.on; b.reimbursedAmount = prev.amt;
+    save(); render();
+  });
 }
 function delBatch(id, btn){
   if (btn.dataset.armed !== '1'){

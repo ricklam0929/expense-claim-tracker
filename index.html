@@ -123,6 +123,8 @@
   .pill-row{display:flex;align-items:center;justify-content:space-between}
   .pill-row .lbl{font-size:14px;font-weight:600}
   .status-pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
+  .stat-pills .status-pill{background:var(--neutral-pill-bg);color:var(--ink-muted)}
+  .stat-pills .status-pill.overdue{background:none;color:var(--danger-deep);padding-right:0}
 
   /* ---------- team breakdown ---------- */
   .team-card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:var(--radius-card-lg);padding:24px 28px;margin-bottom:32px}
@@ -217,7 +219,9 @@
   .btn-confirm:disabled{opacity:.45;cursor:not-allowed}
   .btn-cancel{background:none;border:1px solid var(--input-border);padding:9px 14px;border-radius:8px;font-size:13px}
   .btn-unreimb{background:none;border:none;color:var(--amber-pill-text);font-size:12.5px;font-weight:600;padding:10px 0 2px;text-align:left}
-  .btn-mark-reimb{width:100%;background:var(--amber-pill-bg);color:var(--amber-pill-text);border:none;padding:10px;border-radius:8px;font-size:13.5px;font-weight:700}
+  /* quiet pine outline: amber is reserved for "money owed", and this is a twice-a-month action */
+  .btn-mark-reimb{width:100%;background:none;color:var(--brand);border:1.5px solid var(--brand);padding:9px;border-radius:8px;font-size:13.5px;font-weight:600}
+  .btn-mark-reimb:hover{background:var(--brand);color:var(--brand-cream)}
   .batch-card-foot{display:flex;justify-content:flex-end;margin-top:8px}
   .btn-delete-ghost{background:none;border:none;color:var(--ink-faint);font-size:12px;padding:15px 8px}
   .btn-delete-ghost:hover{color:var(--danger)}
@@ -247,6 +251,9 @@
   .label-toggle-row{display:flex;gap:10px;margin-bottom:18px}
   .label-toggle{flex:1;padding:10px;border-radius:8px;border:1.5px solid var(--brand);font-weight:600;font-size:14px;background:var(--white);color:var(--brand)}
   .label-toggle.active{background:var(--brand);color:white}
+  .label-toggle:disabled{border-color:var(--input-border);color:var(--ink-faint);background:var(--row-bg);cursor:not-allowed}
+  .receipt-row button:disabled{opacity:.45;cursor:not-allowed}
+  .month-full-note{font-size:13px;line-height:1.45;color:var(--amber-pill-text);background:var(--pending-card-bg);border-radius:8px;padding:10px 12px;margin:-6px 0 18px}
   .receipt-row{display:flex;gap:10px;margin-bottom:18px}
   .receipt-row button{flex:1;border:1px solid var(--input-border);background:var(--row-bg);padding:11px 18px;border-radius:9px;font-size:14px;font-weight:500;color:var(--ink)}
   .receipt-row button:hover{background:var(--card-border)}
@@ -547,18 +554,6 @@
   </header>
 
   <main id="main">
-  <div class="batch-status-row">
-    <div class="stat-card stat-pills">
-      <div class="stat-label">Batch Status</div>
-      <div class="pills-list" id="monthPills"></div>
-      <div class="batch-deadline-note">A batch groups your team's expense claims into one submission to Finance. Batch 1 due by the 15th, Batch 2 due by the 25th, every month.</div>
-    </div>
-    <button class="btn-add-batch" onclick="openNewBatch()">
-      <svg class="add-batch-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--brand)"/><path d="M16 9v14M9 16h14" stroke="var(--brand-cream)" stroke-width="2.6" stroke-linecap="round"/></svg>
-      Add New Batch
-    </button>
-  </div>
-
   <div class="stats-row">
     <div class="stat-card stat-pending">
       <div class="stat-label">Pending Payout</div>
@@ -569,6 +564,17 @@
       <div class="stat-label">Cash on Hand<span class="icon-chip" aria-hidden="true">&rarr;</span></div>
       <div class="stat-value" id="cashOnHand">$0.00</div>
       <div class="stat-caption" id="floatCaption" title="The float is your fixed starting cash reserve for paying your team before Finance reimburses the batch.">of your $1,500.00 starting float</div>
+    </button>
+  </div>
+
+  <div class="batch-status-row">
+    <div class="stat-card stat-pills" id="attnCard">
+      <div class="stat-label">Still to submit</div>
+      <div class="pills-list" id="monthPills"></div>
+    </div>
+    <button class="btn-add-batch" onclick="openNewBatch()">
+      <svg class="add-batch-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--brand)"/><path d="M16 9v14M9 16h14" stroke="var(--brand-cream)" stroke-width="2.6" stroke-linecap="round"/></svg>
+      Add New Batch
     </button>
   </div>
 
@@ -614,10 +620,11 @@
       <input type="month" id="nbMonth" onchange="onBatchMonthChange()">
     </label>
     <div class="label-toggle-row" id="labelToggleRow"></div>
+    <div id="monthFullNote"></div>
     <label class="field" style="margin-bottom:18px">Submitted Date
       <input type="date" id="nbDate">
     </label>
-    <div class="receipt-row">
+    <div class="receipt-row" id="nbReceiptRow">
       <button type="button" onclick="startScan('draft','scanCam')">Take Photo</button>
       <button type="button" onclick="startScan('draft','scanFile')">Upload File</button>
     </div>
@@ -1021,19 +1028,20 @@ function miniProgressHTML(b){
   const pct = Math.min(100, round2(p.paid / p.total * 100));
   return `<div class="mini-progress-note">${pct >= 100 ? 'Fully paid out to team' : `${Math.round(pct)}% paid out to team`}</div>`;
 }
+// Only things that need YOU to act: this month's batches not yet filed. Batches
+// awaiting Finance are already shown (with progress) on their own cards below,
+// so repeating them here just stacked up amber pills above the money.
+const BATCH_DUE_DAY = { 1: 15, 2: 25 };
 function renderAttentionPills(){
-  const items = buildAttentionItems();
-  if (!items.length) return '<div class="empty-note">All caught up — nothing awaiting action.</div>';
+  const items = buildAttentionItems().filter(it => it.kind === 'missing');
+  const card = $('attnCard');
+  if (card) card.style.display = items.length ? '' : 'none';
+  const t = today();
   return items.map(it => {
-    const lbl = `${monthKeyToLabel(it.monthKey)} Batch ${it.num}`;
-    const isAwaiting = it.kind === 'awaiting';
-    const text = isAwaiting ? 'Awaiting reimbursement' : 'Not submitted';
-    const bg = isAwaiting ? 'var(--amber-pill-bg)' : 'var(--neutral-pill-bg)';
-    const color = isAwaiting ? 'var(--amber-pill-text)' : 'var(--ink-muted)';
-    return `<div>
-      <div class="pill-row"><span class="lbl">${lbl}</span><span class="status-pill" style="background:${bg};color:${color}">${text}</span></div>
-      ${it.batch ? miniProgressHTML(it.batch) : ''}
-    </div>`;
+    const due = `${it.monthKey}-${String(BATCH_DUE_DAY[it.num] || 28).padStart(2,'0')}`;
+    const overdue = t > due;
+    const dueTxt = `${overdue ? 'Overdue · was due' : 'Due'} ${+due.slice(8)} ${MONTHS[+due.slice(5,7)-1]}`;
+    return `<div class="pill-row"><span class="lbl">${monthKeyToLabel(it.monthKey)} Batch ${it.num}</span><span class="status-pill${overdue ? ' overdue' : ''}">${dueTxt}</span></div>`;
   }).join('');
 }
 
@@ -1238,13 +1246,22 @@ function onBatchMonthChange(){
 function refreshBatchMonthUI(){
   const key = $('nbMonth').value || currentMonthKey();
   const keyBatches = state.batches.filter(b => b.month === key);
-  let nextNum = 1;
-  for (let i = 1; i <= BATCHES_PER_MONTH; i++){ if (!keyBatches.some(b => b.num === i)){ nextNum = i; break; } }
+  const taken = n => keyBatches.some(b => b.num === n);
+  const free = Array.from({length: BATCHES_PER_MONTH}, (_,i) => i+1).filter(n => !taken(n));
+  const full = !free.length;
+  const nextNum = full ? 0 : free[0];
   $('modalMonthLabel').textContent = `For ${monthKeyToLabel(key)}`;
-  $('labelToggleRow').innerHTML = Array.from({length: BATCHES_PER_MONTH}, (_,i) => i+1).map(n => `
-    <button type="button" class="label-toggle${n === nextNum ? ' active' : ''}" data-num="${n}" onclick="pickBatchNum(${n})">Batch ${n}</button>`).join('');
+  $('labelToggleRow').innerHTML = Array.from({length: BATCHES_PER_MONTH}, (_,i) => i+1).map(n => taken(n)
+    ? `<button type="button" class="label-toggle" disabled aria-disabled="true">Batch ${n} · filed</button>`
+    : `<button type="button" class="label-toggle${n === nextNum ? ' active' : ''}" data-num="${n}" onclick="pickBatchNum(${n})">Batch ${n}</button>`).join('');
+  // say it before any photo/upload work is done, not after Save
+  $('monthFullNote').innerHTML = full
+    ? `<div class="month-full-note" role="status">${monthKeyToLabel(key)} already has Batch 1 and Batch 2. Pick another month, or add items to an existing batch from its card.</div>` : '';
+  [...$('nbReceiptRow').children].forEach(btn => btn.disabled = full);
   $('newBatchOverlay').dataset.num = nextNum;
   $('newBatchOverlay').dataset.month = key;
+  $('newBatchOverlay').dataset.full = full ? '1' : '';
+  if ($('saveBatchBtn')) renderDraftSummary();
 }
 function pickBatchNum(n){
   $('newBatchOverlay').dataset.num = n;
@@ -1258,7 +1275,7 @@ function renderDraftSummary(){
       <div class="draft-summary-line"><span>${valid.length} item${valid.length === 1 ? '' : 's'} added</span><span class="amt">${fmt(t)}</span></div>
       <button type="button" class="batch-link-btn" style="margin-bottom:0" onclick="reviewDraftItems()">Review / edit items</button>
     </div>` : `<div class="draft-summary-empty">No items yet — take a photo or upload a file to add expenses.</div>`;
-  $('saveBatchBtn').classList.toggle('can-save', t > 0);
+  $('saveBatchBtn').classList.toggle('can-save', t > 0 && !$('newBatchOverlay').dataset.full);
 }
 function reviewDraftItems(){
   scanBatch = 'draft';
@@ -1271,6 +1288,7 @@ function reviewDraftItems(){
 function saveBatch(){
   const overlay = $('newBatchOverlay');
   const month = overlay.dataset.month, num = +overlay.dataset.num;
+  if (overlay.dataset.full || !num) return fieldError($('newBatchError'), `${monthKeyToLabel(month)} already has both batches — pick another month.`);
   const submittedOn = $('nbDate').value;
   if (!submittedOn) return fieldError($('newBatchError'), 'Pick a submission date.');
   const lines = draftItems.filter(r => (parseFloat(r.amount) || 0) > 0 && r.person && r.person.trim())

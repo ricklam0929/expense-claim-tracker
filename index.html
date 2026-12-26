@@ -89,7 +89,6 @@
      OS ships, which doesn't read as an intentional brand moment). */
   .wordmark{margin:0;font-family:'Zodiak',Georgia,'Times New Roman',serif;font-size:27px;font-weight:700;line-height:1.15;letter-spacing:-0.01em;color:var(--brand);text-wrap:balance}
   .subtitle{font-size:13px;color:var(--ink-muted);margin-top:3px}
-  .locale-tag{display:inline-block;margin-top:7px;padding:3px 10px;border-radius:var(--radius-card-lg);background:var(--bg);border:1px solid var(--card-border);font-size:11px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:var(--ink-muted)}
   .btn-primary{background:var(--brand);color:var(--brand-cream);border:none;padding:13px 22px;border-radius:var(--radius-btn);font-size:15px;font-weight:600;transition:background .15s}
   .btn-primary:hover{background:var(--brand-hover)}
 
@@ -436,10 +435,54 @@
 
   .empty-state{background:transparent;border:1px dashed var(--input-border);border-radius:var(--radius-card);padding:36px 20px;text-align:center;color:var(--ink-faint);font-size:13px}
   footer{text-align:center;margin-top:40px;color:var(--ink-faint);font-size:11px;letter-spacing:.06em}
-  #syncStatus{margin-left:8px}
+  #syncStatus:not(:empty){margin-left:8px}
   #syncStatus.sync-error{color:var(--danger-deep);font-weight:600}
   .link-btn{background:none;border:0;padding:14px 0;margin:-14px 0;font:inherit;letter-spacing:inherit;color:inherit;text-decoration:underline;cursor:pointer;min-height:auto}
   .link-btn:hover{color:var(--ink-muted)}
+
+  /* ---------- legibility + touch pass ---------- */
+  /* headings take focus by script when a modal opens; the ring belongs on controls */
+  [tabindex="-1"]:focus{outline:none}
+  .month-total-sub,.batch-progress-label,.batch-status-note,.mini-progress-note,.payout-note,.breakdown-sub,.breakdown-head .toggle,.toggle-link,.bal-after,.staff-list-row .sub,.staff-sub-line,.row-edit,footer{font-size:12.5px}
+  footer{letter-spacing:0}
+  .items-actions{flex-wrap:wrap;column-gap:20px;margin:-6px 0}
+  .items-actions button{font-size:13px;padding:12px 0}
+  .btn-add-batch{padding:8px 0;margin-top:8px}
+  .btn-back-modal{padding:12px 12px 12px 0;margin:-12px 0 4px}
+  .btn-mark-reimb,.btn-confirm,.btn-cancel{min-height:44px}
+  .range-tab{padding:12px 0}
+  .batch-edit-link{padding:14px 10px;margin:-14px 0 -14px 0}
+  .btn-unreimb{padding:12px 0}
+  .toast button{min-height:44px}
+  .batch-card{padding-bottom:8px}
+  .batch-card-foot{margin-top:0}
+  .batch-check{width:20px;height:20px}
+  .check-hit{padding:12px;margin:-12px}
+  .scroll-list{padding-left:12px;margin-left:-12px}
+  .breakdown-head label.nm{cursor:pointer;padding:12px 0;margin:-12px 0}
+  .scan-total.owed-total > span:first-child{font-family:var(--font-body);font-weight:600}
+  .btn-pay-all{display:block;width:100%;min-height:48px;margin-top:12px;background:var(--brand);color:var(--brand-cream);border:none;border-radius:8px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+  .btn-pay-all:hover{background:var(--brand-hover)}
+  .pay-hint{font-size:12.5px;color:var(--ink-muted);margin-bottom:4px}
+  .quick-add{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;padding:4px 0 8px}
+  .quick-add .field,.reimburse-inline .field{min-width:0}
+  .reimburse-inline .field{flex:1}
+  .quick-add .btn-confirm,.quick-add .form-error{grid-column:1 / -1}
+  .claim-row.hist-row{grid-template-columns:1fr auto;gap:2px 14px;align-items:start;padding:12px 0}
+  .hist-row .details{grid-column:1;grid-row:1;white-space:normal;overflow-wrap:anywhere;color:var(--ink);font-size:13.5px}
+  .hist-row .history-tag{color:var(--ink)}
+  .hist-row .date{grid-column:1;grid-row:2}
+  .hist-row .amt-wrap{grid-column:2;grid-row:1 / span 2}
+  .hist-row .amt{font-size:14px}
+  @media (max-width:760px){
+    /* under 16px, iPhone Safari zooms the whole page when a field is tapped */
+    input,.input,select{font-size:16px}
+    .month-head{row-gap:2px}
+    .month-total{display:contents}
+    .month-total-sub{flex-basis:100%;margin-top:0;text-align:left}
+    .payment-confirm .field{flex-basis:100% !important}
+    .payment-confirm-actions{width:100%}
+  }
 
   /* ---------- boot / auth ---------- */
   .boot-loading{min-height:100dvh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink-muted);font-size:14px;font-family:var(--font-body)}
@@ -555,7 +598,6 @@
       </div>
       <div>
         <h1 class="wordmark">Expense Claim Tracker</h1>
-        <span class="locale-tag">Singapore GST</span>
       </div>
     </div>
   </header>
@@ -594,7 +636,7 @@
   </div>
   </main>
 
-  <footer>Twice-monthly submissions <span id="syncStatus" role="status"></span> · <button type="button" class="link-btn" onclick="openPasswordModal()">Change password</button></footer>
+  <footer>Twice-monthly submissions<span id="syncStatus" role="status"></span> · <button type="button" class="link-btn" onclick="openPasswordModal()">Change password</button></footer>
 </div>
 
 <!-- Change Password modal -->
@@ -690,7 +732,7 @@ const label = b => `Batch ${b.num}`;
 const monthKeyToLabel = key => { const [y,m] = key.split('-'); return `${MONTHS[m-1]}'${y.slice(2)}`; };
 const currentMonthKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; };
 const total = b => Math.round(b.lines.reduce((s,l) => s + l.amount, 0) * 100) / 100;
-const fmtDate = iso => { const [y,m,d] = iso.split('-'); return `${MONTHS[m-1]} ${+d}, ${y}`; };
+const fmtDate = iso => { const [y,m,d] = iso.split('-'); return `${+d} ${MONTHS[m-1]} ${y}`; };
 const status = b => b.reimbursedOn ? 'reimbursed' : 'submitted';
 const round2 = n => Math.round(n*100)/100;
 
@@ -1212,12 +1254,12 @@ function batchCardHTML(b){
     <button class="batch-link-btn" style="margin-left:16px" onclick="downloadClaimForm('${b.id}', this)">Download claim form</button>` : ''}
     ${isExpanded ? `<div class="items-box">
       ${itemsHTML || '<div class="item-row"><span class="txt">No items yet.</span></div>'}
-      ${view.addingItem.has(b.id) ? `<div class="item-row" id="qa-${b.id}" style="gap:6px">
-        <input name="member" list="staffNames" placeholder="Team member" style="flex:1;min-width:80px" onblur="warnSimilarName(this)" aria-label="Team member">
-        <input name="memo" placeholder="What for" style="flex:1;min-width:80px" aria-label="What for">
-        <input name="amount" type="number" step="0.01" min="0.01" placeholder="0.00" style="width:70px" aria-label="Amount">
-        <input name="date" type="date" value="${today()}" style="width:130px" aria-label="Date">
-        <button class="rm" onclick="quickAddItem('${b.id}')" style="color:var(--link-ink);font-size:12px" title="Add" aria-label="Add">Add</button>
+      ${view.addingItem.has(b.id) ? `<div class="quick-add" id="qa-${b.id}">
+        <label class="field">Team member<input name="member" list="staffNames" onblur="warnSimilarName(this)"></label>
+        <label class="field">What for<input name="memo"></label>
+        <label class="field">Amount<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00"></label>
+        <label class="field">Date<input name="date" type="date" value="${today()}"></label>
+        <button class="btn-confirm" onclick="quickAddItem('${b.id}')">Add item</button>
       </div>` : ''}
       <div class="items-actions">
         <button onclick="toggleAddItem('${b.id}')">${view.addingItem.has(b.id) ? 'Cancel' : '+ Add item'}</button>
@@ -1227,11 +1269,11 @@ function batchCardHTML(b){
     </div>` : ''}
     ${isReimbursing ? `<div class="reimburse-inline" id="reimb-${b.id}">
       <div class="row">
-        <input type="date" name="date" value="${b.reimbursedOn || today()}" aria-label="Date reimbursed">
-        <input type="number" name="amount" step="0.01" min="0" value="${(b.reimbursedOn ? (b.reimbursedAmount || 0) : t).toFixed(2)}" aria-label="Amount reimbursed">
+        <label class="field">Date received<input type="date" name="date" value="${b.reimbursedOn || today()}"></label>
+        <label class="field">Amount received<input type="number" name="amount" step="0.01" min="0" value="${(b.reimbursedOn ? (b.reimbursedAmount || 0) : t).toFixed(2)}"></label>
       </div>
       <div class="row">
-        <button class="btn-confirm" onclick="confirmReimburse('${b.id}')">${b.reimbursedOn ? 'Save' : 'Confirm'}</button>
+        <button class="btn-confirm" onclick="confirmReimburse('${b.id}')">${b.reimbursedOn ? 'Save changes' : 'Confirm reimbursed'}</button>
         <button class="btn-cancel" onclick="cancelReimburse('${b.id}')">Cancel</button>
       </div>
       ${b.reimbursedOn ? `<button class="btn-unreimb" onclick="unmarkReimbursed('${b.id}')">Move back to Awaiting reimbursement</button>` : ''}
@@ -1492,13 +1534,13 @@ function renderHistoryModal(){
 }
 function historyRowHTML(e){
   if (e.type === 'in'){
-    return `<div class="claim-row no-action">
+    return `<div class="claim-row no-action hist-row">
       <span class="date">${fmtDate(e.date)}</span>
       <span class="details"><span class="history-tag">Received</span> from Finance &middot; ${esc(e.batchLabel)}</span>
       <span class="amt-wrap"><span class="amt" style="color:var(--success-ink)">+${fmt(e.amount)}</span><span class="bal-after">Bal ${fmt(e.balanceAfter)}</span></span>
     </div>`;
   }
-  return `<div class="claim-row no-action">
+  return `<div class="claim-row no-action hist-row">
     <span class="date">${fmtDate(e.date)}</span>
     <span class="details"><span class="history-tag">Paid</span> ${esc(e.member)}${e.batches.length ? ` &middot; ${esc(e.batches.join(', '))}` : ''}${e.note ? `<span class="payout-note">${esc(e.note)}</span>` : ''}</span>
     <span class="amt-wrap"><span class="amt" style="color:var(--amber-pill-text)">&minus;${fmt(e.amount)}</span><span class="bal-after">Bal ${fmt(e.balanceAfter)}</span></span>
@@ -1623,6 +1665,12 @@ function staffDetailHTML(name){
   const selectedIds = [...view.selectedLines].filter(id => allLineIds.has(id));
   const selectedTotal = round2(selectedIds.reduce((s,id) => { const rec = findLine(id); return s + (rec ? rec.l.amount : 0); }, 0));
 
+  const unpaid = batchGroups.flatMap(g => g.lines).filter(l => !isLinePaid(l.id));
+  const unpaidAll = round2(unpaid.reduce((s,l) => s + l.amount, 0));
+  // hidden when older FIFO-estimated payments make the unpaid lines add up to more
+  // than the balance: "pay all" would then be rejected as an overpayment.
+  const canPayAll = unpaid.length > 0 && unpaidAll <= v.bal + 0.004;
+
   const batchRows = batchGroups.map(g => {
     const open = view.expandedStaffBatch.has(g.batch.id);
     const unpaidLines = g.lines.filter(l => !isLinePaid(l.id));
@@ -1635,8 +1683,8 @@ function staffDetailHTML(name){
       <div class="breakdown-head batch-pay-row">
         ${fullyPaid
           ? `<span class="paid-check" role="img" aria-label="Paid" title="Paid">&check;</span>`
-          : `<label class="check-hit"><input type="checkbox" class="batch-check" data-batch-id="${g.batch.id}" ${allSelected ? 'checked' : ''} aria-label="Select all of ${esc(name)}'s ${monthKeyToLabel(g.batch.month)} ${label(g.batch)} claims for payment"></label>`}
-        <span class="nm">${monthKeyToLabel(g.batch.month)} ${label(g.batch)}${paidSoFar > 0 && !fullyPaid ? `<span class="breakdown-sub">${fmt(paidSoFar)} already paid</span>` : ''}</span>
+          : `<label class="check-hit"><input type="checkbox" class="batch-check" id="pay-${g.batch.id}" data-batch-id="${g.batch.id}" ${allSelected ? 'checked' : ''} aria-label="Select all of ${esc(name)}'s ${monthKeyToLabel(g.batch.month)} ${label(g.batch)} claims for payment"></label>`}
+        <${fullyPaid ? 'span' : `label for="pay-${g.batch.id}"`} class="nm">${monthKeyToLabel(g.batch.month)} ${label(g.batch)}${paidSoFar > 0 && !fullyPaid ? `<span class="breakdown-sub">${fmt(paidSoFar)} already paid</span>` : ''}</${fullyPaid ? 'span' : 'label'}>
         <span class="amt">${fmt(fullyPaid ? g.total : unpaidTotal)}</span>
         <button class="toggle-link" data-toggle-staff-batch="${g.batch.id}">${open ? 'Hide' : 'Details'}</button>
       </div>
@@ -1650,7 +1698,7 @@ function staffDetailHTML(name){
             <span class="date">${fmtDate(l.date)}</span>
             <span class="details">${claimDetailsHTML(l)}</span>
             <span class="amt">${fmt(l.amount)}</span>
-            ${paid ? '' : `<button class="row-edit" onclick="startEdit('${l.id}')">edit</button>`}
+            ${paid ? '' : `<button class="row-edit" onclick="startEdit('${l.id}')">Edit</button>`}
           </div>`;
         }).join('')}
       </div>` : ''}
@@ -1661,7 +1709,7 @@ function staffDetailHTML(name){
     <div class="item-row pay-row">
       <span class="txt">${fmtDate(p.date)}${p.lineIds && p.lineIds.length ? ` &middot; ${p.lineIds.length} claim${p.lineIds.length === 1 ? '' : 's'}` : ''}${p.note ? `<span class="payout-note">${esc(p.note)}</span>` : ''}</span>
       <span class="amt" style="color:var(--success-ink)">${fmt(p.amount)}</span>
-      <button class="row-edit" onclick="startEdit('${p.id}')">edit</button>
+      <button class="row-edit" onclick="startEdit('${p.id}')">Edit</button>
     </div>`).join('');
 
   return `
@@ -1670,18 +1718,10 @@ function staffDetailHTML(name){
     <h2 class="staff-name" id="staffModalTitle" tabindex="-1">${esc(name)}</h2>
     <span class="bal ${v.bal > 0 ? 'bal-owed' : 'bal-settled'}" style="font-size:19px;font-weight:700">${fmt(v.bal)}</span>
   </div>
-  <div class="section-title" style="margin:4px 0 4px">By Batch</div>
+  ${canPayAll && !selectedIds.length ? `<button type="button" class="btn-pay-all" onclick="selectAllUnpaid()">Pay all ${fmt(unpaidAll)}</button>` : ''}
+  <div class="section-title" style="margin:16px 0 2px">By Batch</div>
+  ${unpaid.length ? `<div class="pay-hint">${canPayAll && !selectedIds.length ? 'Or tick' : 'Tick'} the batches you're paying now. Open Details to see each claim.</div>` : ''}
   <div class="scroll-list">${batchRows || '<div class="empty-lines">No batch expenses yet.</div>'}</div>
-
-  <div class="section-title" style="margin:18px 0 4px">Payments</div>
-  <div class="scroll-list">${payoutRows || '<div class="empty-lines">No payments recorded yet.</div>'}</div>
-
-  <div class="section-title" style="margin:18px 0 4px">Breakdown</div>
-  <div class="item-row owed-row"><span class="txt">Due across batches</span><span class="amt">${fmt(v.owed)}</span></div>
-  <div class="item-row owed-row"><span class="txt">Paid to date</span><span class="amt">&minus;${fmt(v.paid)}</span></div>
-  <div class="scan-total owed-total"><span>${v.bal < 0 ? 'Overpaid — carried forward' : 'Balance still due'}</span><span>${fmt(v.bal)}</span></div>
-  ${v.bal < 0 ? `<div class="hint" style="font-size:11px;color:var(--ink-muted);margin-top:4px">Paid more than they're currently owed — the extra will reduce what they're owed next time.</div>` : ''}
-
   ${selectedIds.length ? `
   <div class="payment-confirm">
     <div class="payment-confirm-summary">${selectedIds.length} claim${selectedIds.length === 1 ? '' : 's'} selected &middot; <strong>${fmt(selectedTotal)}</strong></div>
@@ -1692,7 +1732,17 @@ function staffDetailHTML(name){
       <button class="btn-confirm" onclick="confirmLinePayment()">Confirm ${fmt(selectedTotal)} payment</button>
     </div>
     <div id="payFormError"></div>
-  </div>` : `<div class="hint" style="font-size:11px;color:var(--ink-muted);margin-top:8px">Tick claim lines above to pay them in full &mdash; payment can't be partial, and can't exceed Cash on Hand.</div>`}
+  </div>` : ''}
+
+  <div class="section-title" style="margin:18px 0 4px">Payments</div>
+  <div class="scroll-list">${payoutRows || '<div class="empty-lines">No payments recorded yet.</div>'}</div>
+
+  <div class="section-title" style="margin:18px 0 4px">Breakdown</div>
+  <div class="item-row owed-row"><span class="txt">Due across batches</span><span class="amt">${fmt(v.owed)}</span></div>
+  <div class="item-row owed-row"><span class="txt">Paid to date</span><span class="amt">&minus;${fmt(v.paid)}</span></div>
+  <div class="scan-total owed-total"><span>${v.bal < 0 ? 'Overpaid — carried forward' : 'Balance still due'}</span><span>${fmt(v.bal)}</span></div>
+  ${v.bal < 0 ? `<div class="hint" style="font-size:11px;color:var(--ink-muted);margin-top:4px">Paid more than they're currently owed — the extra will reduce what they're owed next time.</div>` : ''}
+
   <div class="modal-footer" style="justify-content:flex-end;margin-top:14px">
     <div class="modal-actions"><button class="btn-modal-cancel" onclick="closeStaffModal()">Close</button></div>
   </div>`;
@@ -1745,6 +1795,14 @@ function confirmLinePayment(){
     if (idx !== -1) state.payouts.splice(idx, 1);
     save(); render();
   });
+}
+// Selects every unpaid claim, then hands over to the normal confirm step: this
+// never records a payment by itself.
+function selectAllUnpaid(){
+  state.batches.forEach(b => b.lines.forEach(l => { if (l.member === view.staff && !isLinePaid(l.id)) view.selectedLines.add(l.id); }));
+  renderStaffModal();
+  const btn = document.querySelector('.payment-confirm .btn-confirm');
+  if (btn){ btn.scrollIntoView({ block: 'nearest' }); btn.focus({ preventScroll: true }); }
 }
 function startEdit(id){ view.editing = id; renderStaffModal(); }
 function saveEdit(id, kind){

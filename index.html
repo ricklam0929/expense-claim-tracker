@@ -1068,14 +1068,16 @@ function miniProgressHTML(b){
 // Only things that need YOU to act: batches not yet filed, this month or earlier. Batches
 // awaiting Finance are already shown (with progress) on their own cards below,
 // so repeating them here just stacked up amber pills above the money.
-const BATCH_DUE_DAY = { 1: 15, 2: 25 };
+// Finance moved the deadlines from the 15th/25th to the 5th/15th from Jan 2027;
+// earlier months keep the dates that applied to them.
+const batchDueDay = (monthKey, num) => (monthKey >= '2027-01' ? { 1: 5, 2: 15 } : { 1: 15, 2: 25 })[num] || 28;
 function renderAttentionPills(){
   const items = buildAttentionItems().filter(it => it.kind === 'missing');
   const card = $('attnCard');
   if (card) card.style.display = items.length ? '' : 'none';
   const t = today();
   return items.map(it => {
-    const due = `${it.monthKey}-${String(BATCH_DUE_DAY[it.num] || 28).padStart(2,'0')}`;
+    const due = `${it.monthKey}-${String(batchDueDay(it.monthKey, it.num)).padStart(2,'0')}`;
     const overdue = t > due;
     const dueTxt = `${overdue ? 'Overdue ·' : 'Due'} ${+due.slice(8)} ${MONTHS[+due.slice(5,7)-1]}`;
     return `<div class="pill-row"><span class="lbl">${monthKeyToLabel(it.monthKey)} Batch ${it.num}</span><span class="status-pill${overdue ? ' overdue' : ''}">${dueTxt}</span>${overdue ? `<button type="button" class="skip-btn" onclick="skipBatch('${it.monthKey}#${it.num}')" aria-label="No claims for ${monthKeyToLabel(it.monthKey)} Batch ${it.num}, stop reminding">No claims</button>` : ''}</div>`;

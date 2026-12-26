@@ -121,7 +121,8 @@
   .pills-list{display:flex;flex-direction:column;gap:10px}
   .batch-deadline-note{font-size:11px;color:var(--ink-muted);margin-top:14px;padding-top:12px;border-top:1px solid var(--card-border);line-height:1.4}
   .pill-row{display:flex;align-items:center;justify-content:space-between}
-  .pill-row .lbl{font-size:14px;font-weight:600}
+  .pill-row .lbl{font-size:14px;font-weight:600;margin-right:auto;white-space:nowrap}
+  .skip-btn{background:none;border:none;color:var(--link-ink);font-size:12.5px;font-weight:600;padding:12px 0 12px 14px;margin:-12px 0;white-space:nowrap}
   .status-pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
   .stat-pills .status-pill{background:var(--neutral-pill-bg);color:var(--ink-muted)}
   .stat-pills .status-pill.overdue{background:none;color:var(--danger-deep);padding-right:0}
@@ -155,6 +156,11 @@
      boxes; this now matches .items-box/.breakdown-row's existing pattern. */
   .team-row{display:flex;align-items:center;justify-content:space-between;padding:12px 2px;background:none;border:none;width:100%;text-align:left;font-family:var(--font-body)}
   .team-row + .team-row{border-top:1px solid var(--card-border)}
+  /* two columns on desktop keeps each amount close to its name */
+  @media (min-width:900px){
+    .team-rows{display:grid;grid-template-columns:1fr 1fr;column-gap:56px}
+    .team-row:nth-child(2){border-top:none}
+  }
   .team-row:hover{background:var(--row-bg)}
   .team-row-left{display:flex;align-items:center;gap:12px}
   .avatar{width:36px;height:36px;border-radius:50%;background:oklch(from var(--brand) 0.85 0.05 h);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:oklch(from var(--brand) 0.25 0.05 h);flex-shrink:0}
@@ -165,10 +171,11 @@
 
   /* ---------- submission history ---------- */
   .month-group{margin-bottom:28px}
-  .month-label{font-size:13px;font-weight:700;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.04em}
+  .month-label{font-size:17px;font-weight:700;color:var(--ink)}
   .month-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
   .month-total{text-align:right}
-  .month-total-amt{font-family:var(--font-serif);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .month-total-amt{font-family:var(--font-serif);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .month-total-lbl{font-family:var(--font-body);font-size:12.5px;color:var(--ink-muted)}
   .month-total-sub{font-size:11.5px;color:var(--ink-muted);margin-top:2px;font-variant-numeric:tabular-nums}
   .batch-edit-link{background:none;border:none;color:var(--link-ink);font-size:12.5px;font-weight:600;padding:8px 0;margin:-8px 0 -8px 8px}
   .month-empty{padding:24px;border:1px dashed var(--input-border);border-radius:var(--radius-card);color:var(--ink-faint);font-size:14px;text-align:center}
@@ -563,7 +570,7 @@
     <button type="button" class="stat-card stat-cash" onclick="openHistoryModal()" aria-label="View payment history">
       <div class="stat-label">Cash on Hand<span class="icon-chip" aria-hidden="true">&rarr;</span></div>
       <div class="stat-value" id="cashOnHand">$0.00</div>
-      <div class="stat-caption" id="floatCaption" title="The float is your fixed starting cash reserve for paying your team before Finance reimburses the batch.">of your $1,500.00 starting float</div>
+      <div class="stat-caption" id="floatCaption" title="The float is your fixed starting cash reserve for paying your team before Finance reimburses the batch.">Float $1,500.00</div>
     </button>
   </div>
 
@@ -696,6 +703,7 @@ const view = { staff: null, editing: null, showArchive: false, expanded: new Set
 function migrateState(s){
   s.float = s.float == null ? 1500 : s.float;
   s.payouts = s.payouts || [];
+  s.skippedBatches = s.skippedBatches || []; // 'YYYY-MM#num' with no claims to file
   s.batches.forEach(b => { if (!b.submittedOn) b.submittedOn = today(); });
   s.batches.forEach(b => b.lines.forEach(l => { l.id = l.id || uid(); l.date = l.date || b.submittedOn || today(); }));
   return s;
@@ -989,7 +997,7 @@ function computeCashOnHand(){
 }
 function renderStats(){
   $('cashOnHand').textContent = fmt(computeCashOnHand());
-  $('floatCaption').textContent = `of your ${fmt(state.float)} starting float`;
+  $('floatCaption').textContent = `Float ${fmt(state.float)}`;
 
   // pending payout is a per-staff figure — owed to that person minus what they've
   // actually been paid — deliberately independent of batch-level Finance reimbursement
@@ -1003,8 +1011,33 @@ function renderStats(){
 
 // checker: surface only what still needs a look — any unreimbursed batch regardless
 // of age (so an old one never quietly falls off the radar), plus missing submissions
-// for the CURRENT month only. Reimbursed batches are fully settled and never appear
+// from REMIND_FROM up to the current month, until filed or dismissed. Reimbursed batches are fully settled and never appear
 // here — that's what Submission History (and its Archive) is for.
+// Reminders start here (or at the first batch on record, if later) so gaps from
+// before this feature existed don't all surface at once.
+const REMIND_FROM = '2026-11';
+function reminderMonths(curKey){
+  const first = state.batches.map(b => b.month).sort()[0] || curKey;
+  let key = first > REMIND_FROM ? first : REMIND_FROM;
+  const keys = [];
+  while (key < curKey){
+    keys.push(key);
+    const [y,m] = key.split('-').map(Number);
+    key = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+  }
+  return [...keys, curKey];
+}
+// "No claims": nothing to file for that batch, so stop reminding. Undo restores it.
+function skipBatch(id){
+  if (state.skippedBatches.includes(id)) return;
+  state.skippedBatches.push(id);
+  save(); render();
+  const [key, num] = id.split('#');
+  showUndoToast(`${monthKeyToLabel(key)} Batch ${num} marked as no claims`, () => {
+    state.skippedBatches = state.skippedBatches.filter(x => x !== id);
+    save(); render();
+  });
+}
 function buildAttentionItems(){
   const curKey = currentMonthKey();
   const byKey = {};
@@ -1012,8 +1045,12 @@ function buildAttentionItems(){
 
   const items = [];
   state.batches.filter(b => !b.reimbursedOn).forEach(b => items.push({ monthKey: b.month, num: b.num, kind: 'awaiting', batch: b }));
-  for (let i = 1; i <= BATCHES_PER_MONTH; i++){
-    if (!byKey[curKey + '#' + i]) items.push({ monthKey: curKey, num: i, kind: 'missing' });
+  const skipped = new Set(state.skippedBatches);
+  for (const key of reminderMonths(curKey)){
+    for (let i = 1; i <= BATCHES_PER_MONTH; i++){
+      const id = key + '#' + i;
+      if (!byKey[id] && !skipped.has(id)) items.push({ monthKey: key, num: i, kind: 'missing' });
+    }
   }
   items.sort((a,b) => (a.monthKey + a.num).localeCompare(b.monthKey + b.num));
   return items;
@@ -1028,7 +1065,7 @@ function miniProgressHTML(b){
   const pct = Math.min(100, round2(p.paid / p.total * 100));
   return `<div class="mini-progress-note">${pct >= 100 ? 'Fully paid out to team' : `${Math.round(pct)}% paid out to team`}</div>`;
 }
-// Only things that need YOU to act: this month's batches not yet filed. Batches
+// Only things that need YOU to act: batches not yet filed, this month or earlier. Batches
 // awaiting Finance are already shown (with progress) on their own cards below,
 // so repeating them here just stacked up amber pills above the money.
 const BATCH_DUE_DAY = { 1: 15, 2: 25 };
@@ -1040,8 +1077,8 @@ function renderAttentionPills(){
   return items.map(it => {
     const due = `${it.monthKey}-${String(BATCH_DUE_DAY[it.num] || 28).padStart(2,'0')}`;
     const overdue = t > due;
-    const dueTxt = `${overdue ? 'Overdue · was due' : 'Due'} ${+due.slice(8)} ${MONTHS[+due.slice(5,7)-1]}`;
-    return `<div class="pill-row"><span class="lbl">${monthKeyToLabel(it.monthKey)} Batch ${it.num}</span><span class="status-pill${overdue ? ' overdue' : ''}">${dueTxt}</span></div>`;
+    const dueTxt = `${overdue ? 'Overdue ·' : 'Due'} ${+due.slice(8)} ${MONTHS[+due.slice(5,7)-1]}`;
+    return `<div class="pill-row"><span class="lbl">${monthKeyToLabel(it.monthKey)} Batch ${it.num}</span><span class="status-pill${overdue ? ' overdue' : ''}">${dueTxt}</span>${overdue ? `<button type="button" class="skip-btn" onclick="skipBatch('${it.monthKey}#${it.num}')" aria-label="No claims for ${monthKeyToLabel(it.monthKey)} Batch ${it.num}, stop reminding">No claims</button>` : ''}</div>`;
   }).join('');
 }
 
@@ -1100,9 +1137,9 @@ function monthTotalHTML(key){
   if (!bs.length) return '';
   const claimed = round2(bs.reduce((s,b) => s + total(b), 0));
   const reimb = round2(bs.filter(b => b.reimbursedOn).reduce((s,b) => s + (b.reimbursedAmount || 0), 0));
-  const parts = bs.map(b => `B${b.num} ${fmt(total(b))}`).join(' + ');
+  const parts = bs.map(b => `${label(b)} ${fmt(total(b))}`).join(' + ');
   return `<div class="month-total">
-    <div class="month-total-amt">Month total ${fmt(claimed)}</div>
+    <div class="month-total-amt"><span class="month-total-lbl">Total</span> ${fmt(claimed)}</div>
     <div class="month-total-sub">${parts}${reimb ? ` &middot; ${fmt(reimb)} reimbursed` : ''}</div>
   </div>`;
 }
